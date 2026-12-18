@@ -69,3 +69,16 @@ it('keeps customers out of the admin panel', function () {
     $response = $this->actingAs($customer)->get('/admin/dashboard');
     expect($response->status())->not->toBe(200);
 });
+
+it('shows no sign up link and no placeholder logo without a theme', function () {
+    general()->fill(['register_status' => true])->save();
+    $this->get('/login')->assertOk()
+        ->assertDontSee('Sign Up for free')
+        ->assertDontSee('no-logo.png')
+        ->assertDontSee('class="auth-logo"', false);
+});
+
+it('shows the uploaded logo on the login card', function () {
+    general()->fill(['logo' => 'medies/my-logo.png'])->save();
+    $this->get('/login')->assertOk()->assertSee('class="auth-logo"', false)->assertSee('medies/my-logo.png');
+});

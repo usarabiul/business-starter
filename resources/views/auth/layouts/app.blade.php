@@ -9,14 +9,19 @@
 <link rel="canonical" href="{{url()->current()}}">
 @endsection
 @section('contents')
+@php
+    // logo on the auth card only without a theme (theme header already shows it) and only when one is uploaded
+    $authLogo = !\App\Support\Package::active() && general()->logo ? asset(general()->logo()) : null;
+    $authImage = \App\Support\Package::active() && is_file(public_path(assetLink().'/images/auth.jpg')) ? asset(assetLink().'/images/auth.jpg') : null;
+@endphp
 
 <section class="sign_in_split">
     <div class="container">
         <div class="auth-card">
             <div class="row g-0">
                 <div class="col-lg-6 d-none d-lg-block">
-                    @php($authImage = \App\Support\Package::active() && is_file(public_path(assetLink().'/images/auth.jpg')) ? asset(assetLink().'/images/auth.jpg') : null)
                     <div class="auth-side" @if($authImage) style="background-image:url('{{$authImage}}')" @endif>
+                        @if($authLogo)<a href="{{url('/')}}" class="auth-logo"><img src="{{$authLogo}}" alt="{{general()->title}}"></a>@endif
                         <div>
                             <span class="tag">{{\App\Support\Package::config('auth.tag','Welcome')}}</span>
                             <h2>{{\App\Support\Package::config('auth.title',general()->title)}}</h2>
@@ -26,6 +31,7 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="sign_in_form">
+                        @if($authLogo)<a href="{{url('/')}}" class="auth-logo-mobile d-lg-none"><img src="{{$authLogo}}" alt="{{general()->title}}"></a>@endif
                         <h3>{{$pageTitle}}</h3>
 
                         @if(session('success'))
@@ -54,6 +60,9 @@
     .auth-card { background: #fff; border-radius: var(--theme-radius); box-shadow: var(--theme-shadow-lg); overflow: hidden; max-width: 1040px; margin: 0 auto; }
     .auth-side { height: 100%; min-height: 560px; background: linear-gradient(135deg, var(--theme-primary), var(--theme-primary-dark)); background-size: cover; background-position: center; position: relative; display: flex; align-items: flex-end; padding: 44px; color: #fff; isolation: isolate; }
     .auth-side::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,25,38,.1), rgba(10,25,38,.85)); z-index: -1; }
+    .auth-logo { position: absolute; top: 36px; left: 44px; background: #fff; border-radius: var(--theme-radius-sm); padding: 8px 14px; line-height: 0; }
+    .auth-logo img, .auth-logo-mobile img { max-height: 38px; max-width: 180px; }
+    .auth-logo-mobile { display: inline-block; margin-bottom: 22px; }
     .auth-side .tag { font-family: var(--theme-font-script, inherit); font-size: 24px; font-weight: 700; color: var(--theme-accent); }
     .auth-side h2 { color: #fff; font-size: 32px; }
     .auth-side p { color: rgba(255,255,255,.85); margin: 0; }

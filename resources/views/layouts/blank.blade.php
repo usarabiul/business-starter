@@ -19,13 +19,10 @@
         :root { --theme-primary: #2563eb; --theme-primary-dark: #1d4ed8; --theme-light: #f3f5f9; --theme-heading: #111827; --theme-muted: #6b7280; --theme-border: #e5e7eb; }
         body { background: var(--theme-light); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #374151; }
         a { color: var(--theme-primary); text-decoration: none; }
-        .blank-brand { text-align: center; padding: 34px 0 0; }
-        .blank-brand img { max-height: 46px; }
     </style>
     @stack('css')
 </head>
 <body>
-    <div class="blank-brand"><a href="{{url('/')}}"><img src="{{asset(general()->logo())}}" alt="{{general()->title}}"></a></div>
     <main>
         @yield('contents')
     </main>

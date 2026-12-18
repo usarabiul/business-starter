@@ -23,7 +23,7 @@
 
     @include('auth.includes.social')
 
-    @if(general()->register_status)
+    @if(general()->register_status && \App\Support\Package::userPanel())
     <p class="dont_account">Don't have an account ? <a href="{{route('register')}}">Sign Up for free</a></p>
     @endif
 </form>
