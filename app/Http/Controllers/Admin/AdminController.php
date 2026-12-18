@@ -83,10 +83,66 @@ class AdminController extends Controller
         $cards[] =['can'=>'users.list', 'route'=>route('admin.usersCustomer'), 'icon'=>'fa-users', 'label'=>'Users', 'num'=>$users->active, 'total'=>$users->total];
         $cards[] =['can'=>'inquiries.list', 'route'=>route('admin.inquiries'), 'icon'=>'fa-inbox', 'label'=>'New Inquiries', 'num'=>$inquiries->new, 'total'=>$inquiries->total, 'sub'=>number_format($inquiries->total).' total'];
 
-        $latestPosts =Post::latest()->where('type',1)->where('status','<>','temp')->with('imageFile')->limit(6)->get();
-        $latestInquiries =Inquiry::latest()->with('post:id,name')->limit(6)->get();
+        $latestPosts =Post::latest()->where('type',1)->where('status','<>','temp')->with('imageFile')->limit(5)->get();
+        $latestInquiries =Inquiry::latest()->with('post:id,name')->limit(7)->get();
 
-        return view(adminTheme().'dashboard',compact('cards','latestPosts','latestInquiries'));
+        // inquiries per day, last 30 days (date() works on MySQL + SQLite)
+        $from =now()->subDays(29)->startOfDay();
+        $perDay =Inquiry::where('created_at','>=',$from)->selectRaw('date(created_at) as d, count(*) as c')->groupBy('d')->pluck('c','d');
+        $chart =['labels'=>[], 'values'=>[]];
+        for($day =$from->copy(); $day->lte(now()); $day->addDay()){
+          $chart['labels'][] =$day->format('d M');
+          $chart['values'][] =(int)($perDay[$day->format('Y-m-d')] ?? 0);
+        }
+
+        $statusCounts =Inquiry::selectRaw('status, count(*) as c')->groupBy('status')->pluck('c','status');
+        $statuses =collect(config('fields.inquiry.statuses',[]))->map(fn($label,$key) => ['label'=>$label, 'count'=>(int)($statusCounts[$key] ?? 0)]);
+        $typeCounts =Inquiry::selectRaw('type, count(*) as c')->groupBy('type')->pluck('c','type');
+        $inquiryTypes =collect(config('fields.inquiry.types',[]))->map(fn($t,$key) => ['label'=>$t['label'] ?? 'Inquiry', 'count'=>(int)($typeCounts[$key] ?? 0)])->filter(fn($t) => $t['count'] > 0);
+
+        // today / this month at a glance
+        $month =now()->startOfMonth();
+        $glance =[
+          ['label'=>'Inquiries today', 'value'=>Inquiry::whereDate('created_at',today())->count(), 'icon'=>'fa-inbox'],
+          ['label'=>'Inquiries this month', 'value'=>Inquiry::where('created_at','>=',$month)->count(), 'icon'=>'fa-calendar-check'],
+          ['label'=>'New users this month', 'value'=>User::where('customer',true)->where('created_at','>=',$month)->count(), 'icon'=>'fa-user-plus'],
+          ['label'=>'Content added this month', 'value'=>Post::where('status','<>','temp')->where('created_at','>=',$month)->count(), 'icon'=>'fa-pen-to-square'],
+          ['label'=>'Subscribers', 'value'=>\App\Models\Subscriber::count(), 'icon'=>'fa-envelope-open-text'],
+          ['label'=>'Media files', 'value'=>\App\Models\Media::count(), 'icon'=>'fa-images'],
+        ];
+
+        // content overview: active / total per type
+        $overview =[];
+        foreach(array_merge([['id'=>1,'label'=>'Blog Posts'],['id'=>0,'label'=>'Pages']], array_values($types)) as $t){
+          $total =$content[$t['id']]->total ?? 0;
+          $overview[] =['label'=>$t['label'], 'total'=>$total, 'active'=>$content[$t['id']]->active ?? 0];
+        }
+
+        // recent activity: newest content, users and inquiries together
+        $activity =collect()
+          ->merge(Post::where('status','<>','temp')->where('type','<>',0)->latest()->limit(5)->get(['id','type','name','created_at'])->map(fn($p) => ['time'=>$p->created_at, 'color'=>'primary', 'text'=>'New '.(($types[$p->type]['singular'] ?? null) ?: ($p->type == 1 ? 'post' : 'item')).': '.($p->name ?: 'Untitled')]))
+          ->merge(User::where('customer',true)->latest()->limit(5)->get(['id','name','created_at'])->map(fn($u) => ['time'=>$u->created_at, 'color'=>'success', 'text'=>'New user registered: '.$u->name]))
+          ->merge(Inquiry::latest()->limit(5)->get(['id','type','name','created_at'])->map(fn($i) => ['time'=>$i->created_at, 'color'=>'warning', 'text'=>$i->typeName().' from '.$i->name]))
+          ->filter(fn($a) => $a['time'])->sortByDesc('time')->take(8)->values();
+
+        $quick =array_values(array_filter([
+          ['can'=>'posts.add', 'label'=>'New Post', 'icon'=>'fa-pen', 'route'=>route('admin.postsAction','create')],
+          ...array_map(fn($t) => ['can'=>$t['key'].'.add', 'label'=>'New '.$t['singular'], 'icon'=>$t['icon'], 'route'=>route('admin.contentAction',[$t['key'],'create'])], array_values($types)),
+          ['can'=>'pages.add', 'label'=>'New Page', 'icon'=>'fa-file-circle-plus', 'route'=>route('admin.pagesAction','create')],
+          ['can'=>'medies.list', 'label'=>'Media', 'icon'=>'fa-images', 'route'=>route('admin.medies')],
+          ['can'=>'menus.list', 'label'=>'Menus', 'icon'=>'fa-bars', 'route'=>route('admin.menus')],
+          ['can'=>'appsSetting.general', 'label'=>'Settings', 'icon'=>'fa-gear', 'route'=>route('admin.setting','general')],
+        ], fn($q) => Auth::user()->can($q['can'])));
+
+        $system =[
+          'Theme'=>\App\Support\Package::config('name') ?: 'None',
+          'Laravel'=>app()->version(),
+          'PHP'=>PHP_VERSION,
+          'Mail'=>general()->mail_status ? 'On' : 'Off',
+          'Debug'=>config('app.debug') ? 'On' : 'Off',
+        ];
+
+        return view(adminTheme().'dashboard',compact('cards','latestPosts','latestInquiries','chart','statuses','inquiryTypes','glance','overview','activity','quick','system'));
     }
 
     // header notification group clicked => whole group seen, then its list page (App\Support\AdminNotifications)

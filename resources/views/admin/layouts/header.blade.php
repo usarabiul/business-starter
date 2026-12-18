@@ -1,8 +1,20 @@
+{{-- brand: uploaded logo, else first letter + site title (Apps Setting > General).
+     Page name: @section('pageTitle'), else the part before " - " of the page <title> (websiteTitle('Posts List')) --}}
+@php
+    $adminPageTitle = trim($__env->yieldContent('pageTitle'));
+    if ($adminPageTitle === '') {
+        $adminPageTitle = trim(explode(' - ', html_entity_decode(strip_tags($__env->yieldContent('title'))))[0]);
+        if ($adminPageTitle === '' || $adminPageTitle === general()->title) $adminPageTitle = 'Admin Panel';
+    }
+@endphp
 <div class="nav-header">
-    <a href="{{route('index')}}" class="brand-logo">
-        <img class="logo-abbr" src="{{asset(general()->favicon())}}" alt="{{general()->title}}" />
-        <img class="logo-compact" src="{{asset(general()->favicon())}}" alt="{{general()->title}}" />
-        <span class="brand-title">BNS</span>
+    <a href="{{route('admin.dashboard')}}" class="brand-logo">
+        @if(general()->logo)
+        <img class="admin-brand-logo" src="{{asset(general()->logo())}}" alt="{{general()->title}}" />
+        @else
+        <span class="admin-brand-mark">{{mb_strtoupper(mb_substr(general()->title ?: 'A', 0, 1))}}</span>
+        <span class="admin-brand-name">{{general()->title ?: 'Admin'}}</span>
+        @endif
     </a>
 
     <div class="nav-control">
@@ -15,7 +27,10 @@
         <nav class="navbar navbar-expand">
             <div class="collapse navbar-collapse justify-content-between">
                 <div class="header-left">
-                    <div class="dashboard_bar"><span>Welcome to Bussiness!</span></div>
+                    <div class="dashboard_bar">
+                        <span>{{$adminPageTitle}}</span>
+                        @if(\App\Support\Package::active())<a href="{{route('index')}}" target="_blank" class="view-site"><i class="fa-solid fa-arrow-up-right-from-square"></i> View site</a>@endif
+                    </div>
                 </div>
                 <ul class="navbar-nav header-right">
                     @include(adminTheme().'layouts.includes.notifications')

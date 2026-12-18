@@ -19,7 +19,9 @@
 	  <link href="{{asset(assetLinkAdmin().'/vendor/bootstrap-datepicker-master/css/bootstrap-datepicker.min.css')}}" rel="stylesheet">
     <link href="{{asset(assetLinkAdmin().'/css/tag-editor.css')}}" rel="stylesheet">
     <link href="{{asset(assetLinkAdmin().'/css/style.css')}}" rel="stylesheet">
-	  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Roboto:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{asset(assetLinkAdmin().'/css/admin-ui.css')}}?v=1" rel="stylesheet">
 
     <style type="text/css">
         .table:not(.table-bordered) thead th
@@ -107,8 +109,6 @@
     <script src="{{asset(assetLinkAdmin().'/js/custom.min.js')}}"></script>
 	  <script src="{{asset(assetLinkAdmin().'/js/deznav-init.js')}}"></script>
     <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
-	  <!-- Dashboard 1 -->
-	  <script src="{{asset(assetLinkAdmin().'/js/dashboard/dashboard-1.js')}}"></script>
 
      <script src="{{asset(assetLinkAdmin().'/js/tag-editor.js')}}"></script>
      <script src="{{asset('tinymce/tinymce.min.js')}}"></script>
