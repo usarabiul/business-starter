@@ -88,6 +88,34 @@ textarea.form-control { height: auto; }
     .admin-brand-logo { max-width: 58px; max-height: 32px; }
     .card-body { padding: 14px; }
     .table-responsive { -webkit-overflow-scrolling: touch; }
+
+    /* List pages: title row = breadcrumb left + buttons right, one line */
+    .row:has(> [class*="col-"] > .page-titles) { flex-wrap: nowrap; align-items: center; margin-bottom: 10px; }
+    .row:has(> [class*="col-"] > .page-titles) > [class*="col-"] { width: auto; flex: 1 1 auto; min-width: 0; }
+    .row:has(> [class*="col-"] > .page-titles) > [class*="col-"]:last-child { flex: 0 0 auto; }
+    .row:has(> [class*="col-"] > .page-titles) .page-titles { margin: 0; padding: 0; }
+    .row:has(> [class*="col-"] > .page-titles) .breadcrumb { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: 13px; }
+    .row:has(> [class*="col-"] > .page-titles) .breadcrumb .breadcrumb-item:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .row:has(> [class*="col-"] > .page-titles) > [class*="col-"]:last-child > div { margin: 0 !important; text-align: right !important; white-space: nowrap; }
+    .row:has(> [class*="col-"] > .page-titles) .btn { padding: 6px 10px; font-size: 12.5px; height: 32px; line-height: 1.5; }
+
+    /* List cards: header repeats the page title (already in top bar) */
+    .card:has(.ajax-filter, .ajax-table) > .card-header { display: none; }
+    .card:has(.ajax-filter, .ajax-table) .card-body { padding: 10px; }
+
+    /* Filter + bulk action: shorter controls, tighter spacing */
+    .ajax-filter .form-control, .ajax-filter .btn,
+    .ajax-bulk .input-group .form-control, .ajax-bulk .input-group .btn { height: 34px; font-size: 12.5px; padding-top: 4px; padding-bottom: 4px; }
+    .ajax-filter .form-control { padding-left: 10px; padding-right: 8px; }
+    .ajax-filter .row > [class*="col-"] { margin-bottom: 6px !important; }
+    .ajax-filter + hr { margin: 4px 0 8px; }
+    .ajax-bulk > .row:first-child { margin-bottom: 4px; }
+    .ajax-bulk .input-group { margin-bottom: 6px !important; }
+
+    /* Status chips: one swipeable line */
+    ul.statuslist { text-align: left !important; white-space: nowrap; overflow-x: auto; margin: 0 0 6px !important; padding: 0 !important; scrollbar-width: none; }
+    ul.statuslist::-webkit-scrollbar { display: none; }
+    ul.statuslist li a { margin: 0 2px 0 0; padding: 2px 8px; font-size: 11.5px; }
 }
 @media (max-width: 575px) {
     body { font-size: 13px; }
