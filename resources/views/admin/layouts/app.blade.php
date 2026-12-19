@@ -21,7 +21,7 @@
     <link href="{{asset(assetLinkAdmin().'/css/style.css')}}" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="{{asset(assetLinkAdmin().'/css/admin-ui.css')}}?v=5" rel="stylesheet">
+    <link href="{{asset(assetLinkAdmin().'/css/admin-ui.css')}}?v=8" rel="stylesheet">
 
     <style type="text/css">
         .table:not(.table-bordered) thead th
@@ -107,7 +107,7 @@
 	  <script src="{{asset(assetLinkAdmin().'/vendor/bootstrap-select/dist/js/bootstrap-select.min.js')}}"></script>
     <script src="{{asset(assetLinkAdmin().'/vendor/bootstrap-datepicker-master/js/bootstrap-datepicker.min.js')}}"></script>
     <script src="{{asset(assetLinkAdmin().'/js/custom.min.js')}}"></script>
-	  <script src="{{asset(assetLinkAdmin().'/js/deznav-init.js')}}"></script>
+	  <script src="{{asset(assetLinkAdmin().'/js/deznav-init.js')}}?v=2"></script>
     <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
 
      <script src="{{asset(assetLinkAdmin().'/js/tag-editor.js')}}"></script>

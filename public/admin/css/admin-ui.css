@@ -87,6 +87,14 @@ textarea.form-control { height: auto; }
 .footer .copyright { padding: 12px 15px; font-size: 12px; color: var(--admin-muted); }
 
 /* ---------- Mobile ---------- */
+/* Tablet / small laptop: overlay sidebar (see deznav-init.js) - logo only, hamburger beside it */
+@media (max-width: 1199px) {
+    .admin-brand-name { display: none; }
+    .nav-header .brand-logo { padding: 0; justify-content: center; }
+    .admin-brand-logo { max-width: 58px; max-height: 32px; }
+    .nav-header .nav-control { right: -2.75rem; }
+    .header .header-content { padding-left: 3.75rem; }
+}
 @media (max-width: 991px) {
     .content-body .container-fluid { padding: 16px 14px 8px; }
 }

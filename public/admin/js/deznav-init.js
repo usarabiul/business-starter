@@ -33,10 +33,14 @@
 		direction: direction
 	};
 		
-	new dezSettings(dezSettingsOptions); 
+	// Template makes 768-1299px an icon-only "mini" sidebar (awkward on tablets).
+	// Ours: below 1200px = overlay menu (hamburger), 1200px+ = full sidebar.
+	function adminSidebar(){
+		new dezSettings(dezSettingsOptions);
+		jQuery('body').attr('data-sidebar-style', jQuery(window).innerWidth() < 1200 ? 'overlay' : 'full');
+	}
+	adminSidebar();
 
-	jQuery(window).on('resize',function(){
-		new dezSettings(dezSettingsOptions); 
-	});
+	jQuery(window).on('resize', adminSidebar);
 
 })(jQuery);
