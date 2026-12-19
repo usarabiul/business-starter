@@ -78,7 +78,7 @@
                                 @endif
                             </div>
                             <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
-                                <label class="form-label" >SMS Status</label><br>
+                                <label class="form-label" >SMS Status</label>
                                 <div class="form-check form-check-inline">
                                     <label class="form-check-label">
                                         <input type="checkbox" class="form-check-input" name="sms_status" {{$general->sms_status?'checked':''}} >Active <small>(SMS System Active)</small>
@@ -103,7 +103,7 @@
                 <div class="card-body">
                     <form action="{{route('admin.settingUpdate','send-testing-sms')}}" method="post" class="ajax-form">
                         @csrf
-                        <h4 style="color: #ff7e93;font-weight: bold;">Send Testing SMS</h4>
+                        <h4 class="card-title mb-3">Send Testing SMS</h4>
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label class="form-label">Mobile Number</label>
@@ -113,7 +113,7 @@
                                 @endif
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Action</label><br>
+                                <label class="form-label">Action</label>
                                 <button type="submit" class="btn btn-md btn-info" data-loading-text="Sending..."><i class="fa fa-paper-plane"></i> Send</button>
                             </div>
                             <div class="col-md-8 ajax-form-message"></div>

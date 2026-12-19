@@ -96,7 +96,7 @@
                             @endif
                         </div>
                         <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
-                            <label class="form-label">Mail Status</label><br>
+                            <label class="form-label">Mail Status</label>
                             <div class="form-check form-check-inline">
                                 <label class="form-check-label">
                                     <input type="checkbox" class="form-check-input" name="mail_status" {{$general->mail_status?'checked':''}} >Active <small>(Mail System Active)</small>
@@ -121,7 +121,7 @@
                 <div class="card-body">
                     <form action="{{route('admin.settingUpdate','send-testing-mail')}}" method="post" class="ajax-form">
                         @csrf
-                        <h4 style="color: #ff7e93;font-weight: bold;">Send Testing Mail</h4>
+                        <h4 class="card-title mb-3">Send Testing Mail</h4>
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label class="form-label">Send Mail Address</label>
@@ -131,7 +131,7 @@
                                 @endif
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Action</label><br>
+                                <label class="form-label">Action</label>
                                 <button type="submit" class="btn btn-md btn-info" data-loading-text="Sending..."><i class="fa fa-paper-plane"></i> Send</button>
                             </div>
                             <div class="col-md-8 ajax-form-message"></div>
