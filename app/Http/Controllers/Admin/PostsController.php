@@ -720,7 +720,7 @@ class PostsController extends Controller
           }
 
     })
-    ->select(['id','name','parent_id','status','addedby_id','created_at'])
+    ->select(['id','name','slug','parent_id','status','featured','addedby_id','created_at'])
     ->paginate(25)->withQueryString();
       
       return view(adminTheme().'posts.tags.postsTags',compact('tags'));
