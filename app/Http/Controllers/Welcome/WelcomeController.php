@@ -351,26 +351,21 @@ class WelcomeController extends Controller implements HasMiddleware
           return $this->showBlogPost($page);
       }
 
-      if($page->template=='Front Page'){
+      // page templates come from the active theme (package.php 'templates' => ['About Us' => 'pages.about']).
+      // Starter alone has none, so every page uses the default view.
+      $view =$page->template ? Package::config('templates.'.$page->template) : null;
+
+      if($view && $page->template=='Front Page'){
         return redirect()->route('index');
       }
 
-      if($page->template=='Contact Us'){
-        return view(welcomeTheme().'pages.contact',compact('page'));
-      }
-
-      if($page->template=='About Us'){
-        return view(welcomeTheme().'pages.about',compact('page'));
-      }
-
-      if($page->template=='Latest Blog'){
+      if($view && $page->template=='Latest Blog'){
         $posts =$this->blogPosts()->latest()->paginate(12);
         $heading =$page->name;
-        return view(welcomeTheme().'blog.index',compact('posts','page','heading'));
+        return view(welcomeTheme().$view,compact('posts','page','heading'));
       }
 
-      // theme page templates (package.php 'templates' => ['Principal Message' => 'pages.principal'])
-      if($page->template && ($view =Package::config('templates.'.$page->template))){
+      if($view){
         return view(welcomeTheme().$view,compact('page'));
       }
 

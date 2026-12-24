@@ -178,17 +178,13 @@
                                     <label class="form-label">Page Template</label>
                                     <select class="selectpicker form-control" name="template" title="Select Template">
                                         <option value="" {{$page->template==null?'selected':''}} >Default Template</option>
-                                        <option value="Front Page" {{$page->template=='Front Page'?'selected':''}}>Front Page</option>
-                                        <option value="Privacy Policy" {{$page->template=='Privacy Policy'?'selected':''}}>Privacy Policy</option>
-                                        <option value="Latest Blog" {{$page->template=='Latest Blog'?'selected':''}}>Latest Blog</option>
+                                        {{-- other templates come from the active theme (package.php 'templates') --}}
                                         @foreach(array_keys(\App\Support\Package::config('templates',[])) as $tpl)
                                         <option value="{{$tpl}}" {{$page->template==$tpl?'selected':''}}>{{$tpl}}</option>
                                         @endforeach
-                                        <option value="About Us" {{$page->template=='About Us'?'selected':''}}>About Us</option>
-                                        <option value="Contact Us" {{$page->template=='Contact Us'?'selected':''}}>Contact Us</option>
-                                        <option value="Galleries" {{$page->template=='Galleries'?'selected':''}}>Galleries</option>
-                                        <option value="All Brands" {{$page->template=='All Brands'?'selected':''}}>All Brands</option>
-                                        <option value="All Clients" {{$page->template=='All Clients'?'selected':''}}>All Clients</option>
+                                        @if($page->template && !array_key_exists($page->template, \App\Support\Package::config('templates',[])))
+                                        <option value="{{$page->template}}" selected>{{$page->template}} (not in this theme)</option>
+                                        @endif
                                     </select>
                                     @if ($errors->has('template'))
                                     <div class="invalid-feedback">{{ $errors->first('template') }}</div>

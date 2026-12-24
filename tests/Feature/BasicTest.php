@@ -82,3 +82,13 @@ it('shows the uploaded logo on the login card', function () {
     general()->fill(['logo' => 'medies/my-logo.png'])->save();
     $this->get('/login')->assertOk()->assertSee('class="auth-logo"', false)->assertSee('medies/my-logo.png');
 });
+
+it('offers only the default page template without a theme', function () {
+    $this->actingAs($this->admin());
+    $edit = $this->get('/admin/pages/create')->headers->get('Location');
+    $this->get($edit)->assertOk()
+        ->assertSee('Default Template')
+        ->assertDontSee('value="About Us"', false)
+        ->assertDontSee('value="Latest Blog"', false)
+        ->assertDontSee('value="All Brands"', false);
+});
