@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\View;
 |
 | Active package = Apps Setting key "theme". Empty => no frontend, domain.com goes to /login.
 | Install: php artisan package:install travel
+| Remove:  php artisan package:remove travel  (undoes the install: rows it added, settings it changed,
+|          public/themes/<name>, plus all content of the theme's types/terms/inquiries)
 */
 class Package
 {
@@ -209,6 +212,8 @@ class Package
             $say('Assets copied to public/themes/'.$name);
         }
 
+        $before = self::snapshot();
+
         general()->fill(['theme' => $name])->save();
         self::forget();
         self::boot();
@@ -219,7 +224,144 @@ class Package
             $say('Demo content installed.');
         }
 
+        self::record($name, $before);
+
         $say('Active theme: '.self::config('name'));
+        return true;
+    }
+
+    /* ---------------- install log + remove ---------------- */
+
+    // tables an install can add rows to (generals = settings, logged separately)
+    const TRACKED = ['posts', 'post_attributes', 'post_extras', 'attributes', 'media', 'permissions', 'users', 'inquiries', 'reviews', 'subscribers', 'transactions'];
+
+    protected static function snapshot()
+    {
+        $max = [];
+        foreach (self::TRACKED as $table) {
+            $max[$table] = (int) DB::table($table)->max('id');
+        }
+        return ['max' => $max, 'settings' => DB::table('generals')->pluck('value', 'key')->all()];
+    }
+
+    // what this install added, kept in generals "package_install_<name>" (merged on re-install,
+    // the first install keeps the original setting values)
+    protected static function record($name, array $before)
+    {
+        $log = self::installLog($name);
+        foreach ($before['max'] as $table => $max) {
+            $ids = DB::table($table)->where('id', '>', $max)->pluck('id')->all();
+            $log['rows'][$table] = array_values(array_unique(array_merge($log['rows'][$table] ?? [], $ids)));
+        }
+        foreach (DB::table('generals')->pluck('value', 'key') as $key => $value) {
+            if ($key === 'theme' || str_starts_with($key, 'package_install_') || array_key_exists($key, $log['settings'])) continue;
+            $existed = array_key_exists($key, $before['settings']);
+            if (!$existed || $before['settings'][$key] !== $value) {
+                $log['settings'][$key] = ['existed' => $existed, 'value' => $existed ? $before['settings'][$key] : null, 'new' => $value];
+            }
+        }
+        DB::table('generals')->updateOrInsert(['key' => 'package_install_'.$name], ['value' => json_encode($log)]);
+        Settings::forget();
+    }
+
+    public static function installLog($name)
+    {
+        $log = json_decode((string) DB::table('generals')->where('key', 'package_install_'.$name)->value('value'), true);
+        return is_array($log) ? $log + ['rows' => [], 'settings' => []] : ['rows' => [], 'settings' => []];
+    }
+
+    // everything package:remove will delete: [table => ids], settings to restore
+    public static function removalPlan($name)
+    {
+        $file = self::path($name, 'package.php');
+        $config = is_file($file) ? (require $file) : [];
+        $log = self::installLog($name);
+        $ids = fn($table) => $log['rows'][$table] ?? [];
+
+        // all content of the theme (demo + added later by admins)
+        $posts = array_unique(array_merge($ids('posts'), DB::table('posts')->whereIn('type', array_keys($config['types'] ?? []))->pluck('id')->all()));
+        $terms = array_unique(array_merge($ids('attributes'), DB::table('attributes')->whereIn('type', array_keys($config['terms'] ?? []))->pluck('id')->all()));
+        $inquiryTypes = array_diff(array_keys($config['inquiries'] ?? []), [0]); // 0 = core Contact form
+        $users = array_diff($ids('users'), [1]); // never the master admin
+
+        $media = DB::table('media')->whereIn('id', $ids('media'))
+            ->orWhere(fn($q) => $q->where('src_type', 1)->whereIn('src_id', $posts ?: [0]))
+            ->orWhere(fn($q) => $q->where('src_type', 3)->whereIn('src_id', $terms ?: [0]))
+            ->pluck('id')->all();
+
+        $plan = [
+            'posts' => $posts,
+            'attributes' => $terms,
+            'post_attributes' => DB::table('post_attributes')->whereIn('id', $ids('post_attributes'))
+                ->orWhereIn('src_id', $posts ?: [0])
+                ->orWhere(fn($q) => $q->where('type', 3)->whereIn('reff_id', $terms ?: [0]))
+                ->pluck('id')->all(),
+            'post_extras' => DB::table('post_extras')->whereIn('id', $ids('post_extras'))->orWhere(fn($q) => $q->where('type', 2)->whereIn('src_id', $posts ?: [0]))->pluck('id')->all(),
+            'reviews' => DB::table('reviews')->whereIn('id', $ids('reviews'))->orWhereIn('src_id', $posts ?: [0])->pluck('id')->all(),
+            'media' => $media,
+            'inquiries' => DB::table('inquiries')->whereIn('id', $ids('inquiries'))->orWhereIn('type', $inquiryTypes ?: [-1])->pluck('id')->all(),
+            'users' => array_values($users),
+            'permissions' => $ids('permissions'),
+            'subscribers' => $ids('subscribers'),
+            'transactions' => $ids('transactions'),
+        ];
+
+        return [
+            'found' => $config || $log['rows'] || $log['settings'],
+            'rows' => array_map(fn($list) => array_values(array_unique($list)), $plan),
+            'settings' => $log['settings'],
+        ];
+    }
+
+    public static function remove($name, $command = null, ?array $plan = null)
+    {
+        $plan = $plan ?: self::removalPlan($name);
+        if (!$plan['found']) {
+            $command?->error('Nothing to remove for: '.$name);
+            return false;
+        }
+
+        // active theme: restore every setting its install changed. Another theme active: only the
+        // settings nobody changed since (so the other theme's title, logo ... stay)
+        $active = self::name() === $name;
+        if ($active) {
+            general()->fill(['theme' => ''])->save();
+        }
+        $current = DB::table('generals')->pluck('value', 'key')->all();
+        $plan['settings'] = array_filter($plan['settings'], fn($old, $key) => $active || !array_key_exists('new', $old) || ($current[$key] ?? null) === $old['new'], ARRAY_FILTER_USE_BOTH);
+
+        // files of media rows + custom field uploads (deleted after the rows, if nothing else uses them)
+        $files = DB::table('media')->whereIn('id', $plan['rows']['media'] ?: [0])->pluck('file_url')->filter()->all();
+        foreach (DB::table('post_extras')->whereIn('id', $plan['rows']['post_extras'] ?: [0])->pluck('description') as $value) {
+            if (is_string($value) && str_starts_with($value, 'medies/files/')) $files[] = $value;
+        }
+
+        DB::transaction(function () use ($plan) {
+            foreach ($plan['rows'] as $table => $ids) {
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    DB::table($table)->whereIn('id', $chunk)->delete();
+                }
+            }
+            if ($plan['rows']['permissions']) {
+                DB::table('users')->whereIn('permission_id', $plan['rows']['permissions'])->update(['permission_id' => null]);
+            }
+            foreach ($plan['settings'] as $key => $old) {
+                $old['existed']
+                    ? DB::table('generals')->where('key', $key)->update(['value' => $old['value']])
+                    : DB::table('generals')->where('key', $key)->delete();
+            }
+        });
+
+        foreach (array_unique($files) as $url) {
+            if (!DB::table('media')->where('file_url', $url)->exists() && is_file(public_path($url))) @unlink(public_path($url));
+        }
+
+        DB::table('generals')->where('key', 'package_install_'.$name)->delete();
+        File::deleteDirectory(public_path('themes/'.$name));
+        Settings::forget();
+        self::forget();
+
+        $command?->info('Theme "'.$name.'" removed. packages/'.$name.' (source) is kept; delete the folder if not needed.');
         return true;
     }
 }

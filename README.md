@@ -33,6 +33,7 @@ Admin login: `admin@gmail.com` / `123456789` → `/admin/dashboard`
 | `php artisan package:list` | List packages (`*` = active) |
 | `php artisan package:install <name>` | Copy assets to `public/themes/<name>`, activate it, install demo content (safe to run again) |
 | `php artisan package:install none` | No theme: `domain.com` goes to `/login`, only the admin panel works |
+| `php artisan package:remove <name>` | Undo the install: deletes the rows it added, all content of the theme's types/terms/inquiries (also added later), restores the settings it changed, deletes `public/themes/<name>`. Shows what will be deleted and asks first (`--force` = no question). `packages/<name>` source is kept |
 
 ## Packages
 

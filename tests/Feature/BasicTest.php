@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 // Basic = Auth + Admin panel, no theme package installed
 
@@ -92,3 +93,39 @@ it('offers only the default page template without a theme', function () {
         ->assertDontSee('value="Latest Blog"', false)
         ->assertDontSee('value="All Brands"', false);
 });
+
+// package:remove undoes package:install completely (rows, settings, public/themes/<name>)
+it('removes everything a theme install added', function (string $name) {
+    $public = sys_get_temp_dir().'/bs-public-'.uniqid();
+    mkdir($public);
+    app()->usePublicPath($public); // keep the real public/medies/demo files safe
+
+    $tables = array_merge(\App\Support\Package::TRACKED, ['generals']);
+    $state = function () use ($tables) {
+        $out = [];
+        foreach ($tables as $t) $out[$t] = DB::table($t)->orderBy('id')->pluck('id')->all();
+        $out['settings'] = DB::table('generals')->where('key', '<>', 'theme')->pluck('value', 'key')->sortKeys()->all();
+        unset($out['generals']);
+        return $out;
+    };
+    $before = $state();
+
+    $this->artisan('package:install', ['name' => $name])->assertSuccessful();
+    expect(DB::table('posts')->count())->toBeGreaterThan(count($before['posts']));
+
+    // content an admin adds after install is removed too
+    if ($type = array_key_first(\App\Support\Package::config('types', []))) {
+        DB::table('posts')->insert(['name' => 'Added later', 'type' => $type, 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    $this->artisan('package:remove', ['name' => $name, '--force' => true])->assertSuccessful();
+    \App\Support\Settings::forget();
+
+    $after = $state();
+    expect($after)->toBe($before)
+        ->and((string) general()->theme)->toBe('')
+        ->and(is_dir($public.'/themes/'.$name))->toBeFalse();
+
+    \Illuminate\Support\Facades\File::deleteDirectory($public);
+})->with(array_map(fn ($f) => basename(dirname($f)), glob(__DIR__.'/../../packages/*/package.php')) ?: ['none'])
+  ->skip(!glob(__DIR__.'/../../packages/*/package.php'), 'no theme packages in packages/');
